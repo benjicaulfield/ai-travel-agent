@@ -67,7 +67,8 @@ def render_tab2():
                 with st.spinner(f"Generating AI suggestions with {st.session_state.app_state.ai_config.selected_ai_provider}..."):
                     suggestions_text, error_info = generate_places_suggestion_llm(
                         enquiry_details_tab2,
-                        provider=st.session_state.app_state.ai_config.selected_ai_provider
+                        provider=st.session_state.app_state.ai_config.selected_ai_provider,
+                        ai_conf=st.session_state.app_state.ai_config
                     )
                     if suggestions_text and not error_info:
                         new_suggestion_record, error_msg_sugg_add = add_itinerary(active_enquiry_id_tab2, suggestions_text)
