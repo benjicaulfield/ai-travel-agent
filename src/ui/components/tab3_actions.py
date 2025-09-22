@@ -189,7 +189,8 @@ def _get_or_generate_quotation_graph_data(current_graph_cache_key: str) -> tuple
             current_enquiry_details_for_gen,
             st.session_state.app_state.tab3_state.vendor_reply_info['text'],
             itinerary_text_for_graph,
-            provider_for_generation
+            provider_for_generation,
+            st.session_state.app_state.ai_config
         )
     
     if pdf_bytes_output:

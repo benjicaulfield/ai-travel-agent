@@ -13,7 +13,6 @@ from src.models import AIConfigState, AppSessionState # Use AppSessionState
 # Mock Streamlit's session state
 # No longer needed as we will mock st.session_state directly in tests or via mock_st argument.
 
-@patch('src.llm.llm_providers.st') # Mocking streamlit (st) module used in llm_providers
 class TestTogetherAIProvider(unittest.TestCase):
 
     def setUp(self):
@@ -24,16 +23,13 @@ class TestTogetherAIProvider(unittest.TestCase):
             temperature=0.5,
             max_tokens=150
         )
-        # This will be assigned to mock_st.session_state.app_state in each test
-        self.mock_app_session_state = AppSessionState(ai_config=self.mock_ai_config)
 
     @patch.dict(os.environ, {"TOGETHERAI_API_KEY": "test_together_key"})
     @patch('src.llm.llm_providers.ChatOpenAI') # Mocking ChatOpenAI where it's used
-    def test_get_llm_instance_togetherai_default_model(self, mock_chat_openai_class, mock_st):
+    def test_get_llm_instance_togetherai_default_model(self, mock_chat_openai_class):
         """Test TogetherAI initialization with default model."""
-        mock_st.session_state.app_state = self.mock_app_session_state
         
-        llm_instance = get_llm_instance(provider="TogetherAI")
+        llm_instance = get_llm_instance(provider="TogetherAI", ai_conf=self.mock_ai_config)
 
         mock_chat_openai_class.assert_called_once()
         args, kwargs = mock_chat_openai_class.call_args
@@ -46,13 +42,11 @@ class TestTogetherAIProvider(unittest.TestCase):
 
     @patch.dict(os.environ, {"TOGETHERAI_API_KEY": "test_together_key"})
     @patch('src.llm.llm_providers.ChatOpenAI')
-    def test_get_llm_instance_togetherai_selected_model(self, mock_chat_openai_class, mock_st):
+    def test_get_llm_instance_togetherai_selected_model(self, mock_chat_openai_class):
         """Test TogetherAI initialization with a user-selected model."""
         self.mock_ai_config.selected_model_for_provider = "deepseek-ai/DeepSeek-R1-Distill-Llama-70B-free"
-        # Re-create AppSessionState with updated ai_config
-        mock_st.session_state.app_state = AppSessionState(ai_config=self.mock_ai_config)
 
-        llm_instance = get_llm_instance(provider="TogetherAI")
+        llm_instance = get_llm_instance(provider="TogetherAI", ai_conf=self.mock_ai_config)
 
         mock_chat_openai_class.assert_called_once()
         args, kwargs = mock_chat_openai_class.call_args
@@ -65,14 +59,12 @@ class TestTogetherAIProvider(unittest.TestCase):
 
     @patch.dict(os.environ, {"TOGETHERAI_API_KEY": "test_together_key", "TOGETHERAI_DEFAULT_MODEL": "env_default_model"})
     @patch('src.llm.llm_providers.ChatOpenAI')
-    def test_get_llm_instance_togetherai_env_default_model(self, mock_chat_openai_class, mock_st):
+    def test_get_llm_instance_togetherai_env_default_model(self, mock_chat_openai_class):
         """Test TogetherAI initialization with default model from environment variable."""
         # Ensure no specific model is selected in session state
         self.mock_ai_config.selected_model_for_provider = None
-        # Re-create AppSessionState with updated ai_config
-        mock_st.session_state.app_state = AppSessionState(ai_config=self.mock_ai_config)
         
-        llm_instance = get_llm_instance(provider="TogetherAI")
+        llm_instance = get_llm_instance(provider="TogetherAI", ai_conf=self.mock_ai_config)
 
         mock_chat_openai_class.assert_called_once()
         args, kwargs = mock_chat_openai_class.call_args
@@ -82,12 +74,11 @@ class TestTogetherAIProvider(unittest.TestCase):
         self.assertIsNotNone(llm_instance)
 
     @patch.dict(os.environ, {}, clear=True) # Ensure TOGETHERAI_API_KEY is not set
-    def test_get_llm_instance_togetherai_missing_key(self, mock_st):
+    def test_get_llm_instance_togetherai_missing_key(self):
         """Test TogetherAI initialization raises ValueError if API key is missing."""
-        mock_st.session_state.app_state = self.mock_app_session_state
         
         with self.assertRaises(ValueError) as context:
-            get_llm_instance(provider="TogetherAI")
+            get_llm_instance(provider="TogetherAI", ai_conf=self.mock_ai_config)
         self.assertIn("TOGETHERAI_API_KEY not found", str(context.exception))
 
 if __name__ == '__main__':
